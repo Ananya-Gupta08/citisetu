@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scholarly Retrieval</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <span class="navbar-brand">ScholarSync</span>
+        </div>
+    </nav>
+    <div class="container">
+        <h1>Upload CSV to Retrieve Scholarly Information</h1>
+        <form id="uploadForm" method="POST" enctype="multipart/form-data" action="{{ url_for('upload') }}">
+            <div class="form-group">
+                <label for="file" id="fileLabel">Choose CSV File</label>
+                <input type="file" name="file" id="file" required>
+            </div>
+            <button type="submit">Upload</button>
+        </form>
+
+        <!-- Loader -->
+        <div id="loading" style="display:none;">
+            <div class="loader"></div>
+            <p>Loading results...</p>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        document.getElementById('file').addEventListener('change', function () {
+            var fileName = this.files.length ? this.files[0].name : 'No file chosen';
+            document.getElementById('fileLabel').textContent = fileName;
+        });
+
+        $(document).ready(function () {
+            $('#uploadForm').on('submit', function (e) {
+                e.preventDefault();
+                $('#loading').show(); // Show the loader
+                $('#loading p').text('Uploading...'); // Optional: Update text during upload
+
+                var formData = new FormData(this);
+                $.ajax({
+                    xhr: function() {
+                        var xhr = new XMLHttpRequest();
+                        xhr.upload.addEventListener('progress', function(e) {
+                            // Optional: Handle progress (e.g., update a progress bar or message)
+                            if (e.lengthComputable) {
+                                var percentComplete = Math.round((e.loaded / e.total) * 100);
+                                if (percentComplete === 100) {
+                                    $('#loading p').text('Processing...');
+                                }
+                            }
+                        }, false);
+                        return xhr;
+                    },
+                    url: '{{ url_for("upload") }}',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(data) {
+                        window.location.href = '{{ url_for("results") }}';
+                    },
+                    error: function(jqXHR, textStatus, errorThrown) {
+                        $('#loading').hide();
+                        alert('An error occurred: ' + errorThrown);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
